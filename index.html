@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title>Stampante dal Telefono</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🖨️</span>
+    <div>
+      <h1>Stampante dal Telefono</h1>
+      <p class="subtitle">Gestisci la tua stampante 3D dal telefono o dal computer</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge sim" title="Questa app simula una stampante 3D. Nessuna stampante vera è collegata.">⚠️ SIMULAZIONE</span>
+  </div>
+</header>
+
+<main class="container">
+  <section class="card" id="accountCard">
+    <div class="card-head">
+      <h2>Account (facoltativo)</h2>
+      <button class="btn small ghost" id="toggleAccount">Mostra</button>
+    </div>
+    <div id="accountBody" class="hidden">
+      <p class="hint">Senza account i dati restano solo su questo dispositivo. Con account la password viene salvata solo come hash (bcrypt, con salt) in questo browser; nessuna chiave o segreto nel codice.</p>
+      <div id="authForms">
+        <div class="tabs">
+          <button class="tab active" data-tab="login">Accedi</button>
+          <button class="tab" data-tab="register">Registrati</button>
+        </div>
+        <form id="loginForm" class="form">
+          <label>Nome utente <input type="text" id="loginUser" autocomplete="username" required></label>
+          <label>Password <input type="password" id="loginPass" autocomplete="current-password" required></label>
+          <button type="submit" class="btn primary">Accedi</button>
+        </form>
+        <form id="registerForm" class="form hidden">
+          <label>Nome utente <input type="text" id="regUser" autocomplete="username" required minlength="3"></label>
+          <label>Password <input type="password" id="regPass" autocomplete="new-password" required minlength="6"></label>
+          <button type="submit" class="btn primary">Crea account</button>
+        </form>
+      </div>
+      <div id="accountInfo" class="hidden">
+        <p>Accesso come <strong id="currentUser"></strong></p>
+        <button class="btn small" id="logoutBtn">Esci</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Stampante simulata</h2>
+      <span id="printerState" class="state idle">Inattiva</span>
+    </div>
+    <div class="sim-note">Questa è una simulazione: stato, temperature e avanzamento sono generati dal browser. Nessuna stampante vera è collegata.</div>
+    <div class="grid2">
+      <div class="metric">
+        <div class="label">Temperatura ugello</div>
+        <div class="value"><span id="nozzleTemp">25</span> °C <span class="target">/ <span id="nozzleTarget">0</span></span></div>
+        <div class="bar"><div id="nozzleBar" class="fill" style="width:0%"></div></div>
+      </div>
+      <div class="metric">
+        <div class="label">Temperatura letto</div>
+        <div class="value"><span id="bedTemp">25</span> °C <span class="target">/ <span id="bedTarget">0</span></span></div>
+        <div class="bar"><div id="bedBar" class="fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="progress-block">
+      <div class="label">Avanzamento stampa in corso</div>
+      <div class="bigbar"><div id="printProgress" class="fill" style="width:0%"></div><span id="printProgressText">0%</span></div>
+      <div class="row">
+        <span>Tempo rimanente: <strong id="timeRemaining">-</strong></span>
+        <span>Job: <strong id="currentJobName">nessuno</strong></span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="startQueueBtn">Avvia coda</button>
+      <button class="btn" id="pauseBtn">Pausa</button>
+      <button class="btn" id="resumeBtn">Riprendi</button>
+      <button class="btn danger" id="cancelBtn">Annulla stampa</button>
+      <button class="btn danger ghost" id="estopBtn">STOP emergenza</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Carica file STL / 3MF</h2>
+    </div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".stl,.3mf" hidden>
+      <p>Trascina qui un file o <button class="link" id="pickFileBtn">scegli dal telefono</button></p>
+      <p class="hint">Formati supportati: .stl (binario o ASCII) e .3mf</p>
+    </div>
+    <div id="fileInfo" class="hidden">
+      <h3 id="fileName"></h3>
+      <div class="grid2">
+        <div class="metric"><div class="label">Dimensioni (X × Y × Z)</div><div class="value" id="dims">-</div></div>
+        <div class="metric"><div class="label">Volume</div><div class="value" id="volume">-</div></div>
+        <div class="metric"><div class="label">Filamento stimato</div><div class="value" id="filament">-</div></div>
+        <div class="metric"><div class="label">Tempo stimato</div><div class="value" id="estTime">-</div></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="previewCanvas" width="320" height="240"></canvas></div>
+      <div class="form inline">
+        <label>Copie <input type="number" id="copies" min="1" max="10" value="1"></label>
+        <label>Materiale
+          <select id="material">
+            <option value="pla">PLA</option>
+            <option value="petg">PETG</option>
+            <option value="abs">ABS</option>
+            <option value="tpu">TPU</option>
+          </select>
+        </label>
+        <button class="btn primary" id="enqueueBtn">Aggiungi alla coda</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Coda di stampe</h2>
+      <button class="btn small ghost" id="clearQueueBtn">Svuota coda</button>
+    </div>
+    <div id="queueList" class="list"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Diario delle stampe</h2>
+      <button class="btn small ghost" id="clearLogBtn">Pulisci</button>
+    </div>
+    <div id="logList" class="list log"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>Stampante dal Telefono — app dimostrativa. La stampante è simulata; nessun dato viene inviato a server esterni.</p>
+</footer>
+
+<script src="lib/jszip.min.js"></script>
+<script src="lib/bcrypt.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
